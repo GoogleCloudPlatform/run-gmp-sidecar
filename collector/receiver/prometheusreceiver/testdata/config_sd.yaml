@@ -64,7 +64,3 @@ prometheus:
       - basic_auth:
           username: username
           password: password
-    - job_name: dockerswarm_sd_config
-      dockerswarm_sd_configs:
-      - host: host
-        role: nodes

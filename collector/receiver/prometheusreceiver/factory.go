@@ -19,7 +19,33 @@ import (
 	"errors"
 
 	promconfig "github.com/prometheus/prometheus/config"
-	_ "github.com/prometheus/prometheus/discovery/install" // init() of this package registers service discovery impl.
+	// Register builtin Prometheus service discovery implementations except
+	// discovery/moby (Docker/Swarm SD), which is unused on Cloud Run and
+	// transitively pulls in unpatched github.com/docker/docker (CVE-2026-33997).
+	_ "github.com/prometheus/prometheus/discovery/aws"          // register aws
+	_ "github.com/prometheus/prometheus/discovery/azure"        // register azure
+	_ "github.com/prometheus/prometheus/discovery/consul"       // register consul
+	_ "github.com/prometheus/prometheus/discovery/digitalocean" // register digitalocean
+	_ "github.com/prometheus/prometheus/discovery/dns"          // register dns
+	_ "github.com/prometheus/prometheus/discovery/eureka"       // register eureka
+	_ "github.com/prometheus/prometheus/discovery/file"         // register file
+	_ "github.com/prometheus/prometheus/discovery/gce"          // register gce
+	_ "github.com/prometheus/prometheus/discovery/hetzner"      // register hetzner
+	_ "github.com/prometheus/prometheus/discovery/http"         // register http
+	_ "github.com/prometheus/prometheus/discovery/ionos"        // register ionos
+	_ "github.com/prometheus/prometheus/discovery/kubernetes"   // register kubernetes
+	_ "github.com/prometheus/prometheus/discovery/linode"       // register linode
+	_ "github.com/prometheus/prometheus/discovery/marathon"     // register marathon
+	_ "github.com/prometheus/prometheus/discovery/nomad"        // register nomad
+	_ "github.com/prometheus/prometheus/discovery/openstack"    // register openstack
+	_ "github.com/prometheus/prometheus/discovery/ovhcloud"     // register ovhcloud
+	_ "github.com/prometheus/prometheus/discovery/puppetdb"     // register puppetdb
+	_ "github.com/prometheus/prometheus/discovery/scaleway"     // register scaleway
+	_ "github.com/prometheus/prometheus/discovery/triton"       // register triton
+	_ "github.com/prometheus/prometheus/discovery/uyuni"        // register uyuni
+	_ "github.com/prometheus/prometheus/discovery/vultr"        // register vultr
+	_ "github.com/prometheus/prometheus/discovery/xds"          // register xds
+	_ "github.com/prometheus/prometheus/discovery/zookeeper"    // register zookeeper
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/featuregate"
