@@ -1,0 +1,9 @@
+ARG WINDOWS_VERSION=2019
+ARG WINBASE=mcr.microsoft.com/windows/servercore:ltsc${WINDOWS_VERSION}
+FROM ${WINBASE} AS windows
+
+COPY rungmpcol.exe /rungmpcol.exe
+COPY config.yaml /etc/rungmpcol/config.yaml
+
+ENTRYPOINT ["/rungmpcol.exe"]
+CMD ["--config=/etc/rungmpcol/config.yaml"]

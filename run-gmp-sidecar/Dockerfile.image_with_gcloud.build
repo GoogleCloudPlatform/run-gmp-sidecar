@@ -9,6 +9,7 @@ ARG PROJECT_ROOT="."
 ARG CERT_CONTAINER="debian"
 ARG BUILD_CONTAINER="debian"
 FROM --platform=${BUILDPLATFORM:-linux/amd64} ${BUILD_CONTAINER} AS build
+ENV GOEXPERIMENT=
 RUN rm -f /etc/apt/sources.list.d/* /etc/apt/sources.list
 RUN echo 'deb https://us-apt.pkg.dev/remote/artifact-foundry-prod/debian-3p-remote-bookworm bookworm main' | tee -a  /etc/apt/sources.list.d/artifact-registry.list
 RUN echo 'deb https://us-apt.pkg.dev/remote/artifact-foundry-prod/debian-3p-remote-bookworm-security bookworm-security main' | tee -a  /etc/apt/sources.list.d/artifact-registry.list
