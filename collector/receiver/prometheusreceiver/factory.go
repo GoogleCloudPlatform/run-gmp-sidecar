@@ -18,8 +18,10 @@ import (
 	"context"
 	"errors"
 
+	// Note: github.com/prometheus/prometheus/discovery/install is intentionally
+	// not imported. run-gmp-sidecar only uses static_configs (registered by
+	// discovery itself), so omit unused SD plugins and their transitive deps.
 	promconfig "github.com/prometheus/prometheus/config"
-	_ "github.com/prometheus/prometheus/discovery/install" // init() of this package registers service discovery impl.
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/featuregate"

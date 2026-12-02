@@ -56,5 +56,8 @@ replaces:
     - from: go.opentelemetry.io/otel/sdk/log
       to: go.opentelemetry.io/otel/sdk/log v1.47.0
       reason: Force update go.opentelemetry.io/otel/sdk/log to v1.47.0.
+    - from: github.com/open-telemetry/opentelemetry-collector-contrib/internal/metadataproviders
+      to: github.com/open-telemetry/opentelemetry-collector-contrib/internal/metadataproviders v0.150.0
+      reason: Use internal/metadataproviders v0.150.0 (migrated to moby/moby/client) to remove github.com/docker/docker (CVE-2026-33997) while keeping OTel Collector at v0.148.0.
 component_module_base: ""
 distrogen_version: ""
