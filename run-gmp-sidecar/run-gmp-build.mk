@@ -16,9 +16,10 @@ clean-rungmp: clean clean-entrypoint
 .PHONY: entrypoint-build
 entrypoint-build: clean-entrypoint $(ENTRYPOINT_BINARY_NAME)
 
-$(ENTRYPOINT_BINARY_NAME):
+$(ENTRYPOINT_BINARY_NAME): $(GO_BIN)
 	@echo "Building $(ENTRYPOINT_BINARY_NAME) from project root..."
 	cd ../&& \
+	GOFIPS140=$(COLLECTOR_GOFIPS140) \
 	GOWORK=off \
 	CGO_ENABLED=$(COLLECTOR_CGO) \
 	GOOS=$(TARGETOS) GOARCH=$(TARGETARCH) \

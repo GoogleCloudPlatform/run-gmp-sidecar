@@ -4,7 +4,7 @@ dist:
   module: github.com/GoogleCloudPlatform/run-gmp-sidecar/run-gmp
   name: rungmpcol
   description: The Cloud Run GMP Sidecar build of the OTel Collector
-  version: 1.9.8
+  version: 1.10.0
   output_path: ./_build
 
 receivers:
@@ -45,6 +45,8 @@ providers:
 - gomod: go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.54.0
 
 replaces:
+- github.com/GoogleCloudPlatform/run-gmp-sidecar => ../../
+- github.com/GoogleCloudPlatform/run-gmp-sidecar => ../../
 # Currently causes build issues on windows. Downgrading to previous version.
 - github.com/mattn/go-ieproxy v0.0.9 => github.com/mattn/go-ieproxy v0.0.1
 # Point to our fork of Prometheus at branch: feature/shutdownscrape_v0.54.1

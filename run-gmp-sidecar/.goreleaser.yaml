@@ -2,13 +2,14 @@ version: 2
 project_name: opentelemetry-operations-collector
 
 snapshot:
-  version_template: 1.9.8
+  version_template: 1.10.0
 
 env:
   - LD_FLAGS=-s -w
   - CGO_ENABLED=0 # TODO: CGO is not supported in goreleaser yet.
   - BUILD_FLAGS=-trimpath
   - GOWORK=off
+  - GOFIPS140=v1.26.0
 
 builds:
   - id: rungmpcol-linux
@@ -30,6 +31,19 @@ builds:
       - windows
     goarch:
       - amd64
+    binary: rungmpcol
+    dir: _build
+    ldflags:
+      - "-s -w"
+    flags:
+      - "-trimpath"
+      - "-buildvcs=false"
+
+  - id: rungmpcol-darwin
+    goos:
+      - darwin
+    goarch:
+      - arm64
     binary: rungmpcol
     dir: _build
     ldflags:
@@ -70,3 +84,33 @@ nfpms:
     maintainer: Google Cloud Platform <google@google.com> # something better than this
     description: The Cloud Run GMP Sidecar build of the OTel Collector
     license: Apache 2.0
+
+archives:
+  - id: "rungmpcol-tarball"
+    ids:
+      - "rungmpcol-linux"
+      - "rungmpcol-windows"
+      - "rungmpcol-darwin"
+    formats:
+      - "tar.gz"
+    name_template: "rungmpcol_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats:
+        - "zip"
+
+signs:
+  - cmd: cosign
+    signature: ${artifact}.sig
+    certificate: ${artifact}.pem
+    args:
+      - "sign-blob"
+      - "--output-signature"
+      - "${signature}"
+      - "--output-certificate"
+      - "${certificate}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: archive
+    env:
+      - SIGSTORE_NO_CACHE=true
