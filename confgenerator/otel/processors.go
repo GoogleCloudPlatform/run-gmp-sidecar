@@ -14,22 +14,45 @@
 
 package otel
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Helper functions to easily build up processor configs.
 
-// MetricsFilter returns a Component that filters metrics.
+// MetricsFilter returns a Component that filters metrics using OTTL conditions.
 // polarity should be "include" or "exclude".
 // matchType should be "strict" or "regexp".
 func MetricsFilter(polarity, matchType string, metricNames ...string) Component {
+	var conditions []string
+	switch polarity {
+	case "include":
+		var parts []string
+		for _, name := range metricNames {
+			if matchType == "regexp" {
+				parts = append(parts, fmt.Sprintf(`not IsMatch(name, %q)`, name))
+			} else {
+				parts = append(parts, fmt.Sprintf(`name != %q`, name))
+			}
+		}
+		if len(parts) > 0 {
+			conditions = []string{strings.Join(parts, " and ")}
+		}
+	case "exclude":
+		for _, name := range metricNames {
+			if matchType == "regexp" {
+				conditions = append(conditions, fmt.Sprintf(`IsMatch(name, %q)`, name))
+			} else {
+				conditions = append(conditions, fmt.Sprintf(`name == %q`, name))
+			}
+		}
+	}
 	return Component{
 		Type: "filter",
 		Config: map[string]interface{}{
 			"metrics": map[string]interface{}{
-				polarity: map[string]interface{}{
-					"match_type":   matchType,
-					"metric_names": metricNames,
-				},
+				"metric": conditions,
 			},
 		},
 	}

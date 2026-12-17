@@ -4,7 +4,7 @@ DISTRIBUTION_NAME = run-gmp-sidecar
 
 # Variables filled in from distro specification
 VERSION = 1.10.0
-OTEL_VERSION = 0.148.0
+OTEL_VERSION = 0.167.0
 OTEL_VERSION_TAG = v$(OTEL_VERSION)
 COLLECTOR_BINARY_NAME = rungmpcol
 COLLECTOR_BINARY_NAME_EXE = $(COLLECTOR_BINARY_NAME).exe
