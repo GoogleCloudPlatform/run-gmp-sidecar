@@ -17,7 +17,10 @@ package otel
 import (
 	"testing"
 
+	"github.com/goccy/go-yaml"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/collector/confmap"
 )
 
 func TestMetricsFilter(t *testing.T) {
@@ -82,6 +85,15 @@ func TestMetricsFilter(t *testing.T) {
 			require.True(t, ok)
 			require.NotNil(t, got)
 			require.Equal(t, tc.want, got)
+
+			// Round-trip through YAML and validate with filterprocessor itself.
+			rawYAML, err := yaml.Marshal(comp.Config)
+			require.NoError(t, err)
+			var parsed map[string]any
+			require.NoError(t, yaml.Unmarshal(rawYAML, &parsed))
+			fpCfg := filterprocessor.NewFactory().CreateDefaultConfig().(*filterprocessor.Config)
+			require.NoError(t, confmap.NewFromStringMap(parsed).Unmarshal(fpCfg))
+			require.NoError(t, fpCfg.Validate())
 		})
 	}
 }
