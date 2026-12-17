@@ -29,7 +29,7 @@ require (
 	go.opentelemetry.io/collector/exporter/otlpexporter v0.148.0
 	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.148.0
 	go.opentelemetry.io/collector/extension v1.54.0
-	go.opentelemetry.io/collector/extension/zpagesextension v0.148.0
+	go.opentelemetry.io/collector/extension/zpagesextension v0.148.0 // indirect
 	go.opentelemetry.io/collector/featuregate v1.54.0
 	go.opentelemetry.io/collector/otelcol v0.148.0
 	go.opentelemetry.io/collector/otelcol/otelcoltest v0.148.0

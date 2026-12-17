@@ -43,7 +43,6 @@ The run-gmp-sidecar is Google's recommended, serverless-friendly solution for se
 
 | Component Name | Documentation |
 | -------------- | ------------- |
-| zpages | [docs](https://www.github.com/open-telemetry/opentelemetry-collector/tree/main/extension/zpagesextension/README.md) |
 
 
 ## Connectors

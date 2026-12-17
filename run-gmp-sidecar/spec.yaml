@@ -34,8 +34,6 @@ components:
         - file
         - googlecloud
         - googlemanagedprometheus
-    extensions:
-        - zpages
     providers:
         - env
         - file
