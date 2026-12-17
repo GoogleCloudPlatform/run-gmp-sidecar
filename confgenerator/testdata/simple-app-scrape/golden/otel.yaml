@@ -5,10 +5,10 @@ exporters:
     user_agent: Google-Cloud-Run-GMP-Sidecar/latest; ShortName=run-gmp;ShortVersion=latest
 processors:
   filter/run-gmp-self-metrics_0:
-    metrics:
-      metric:
-      - name != "otelcol_process_uptime_seconds_total" and name != "otelcol_process_memory_rss_bytes"
-        and name != "grpc_client_attempt_duration_seconds" and name != "googlecloudmonitoring_point_count_total"
+    metric_conditions:
+    - metric.name != "otelcol_process_uptime_seconds_total" and metric.name != "otelcol_process_memory_rss_bytes"
+      and metric.name != "grpc_client_attempt_duration_seconds" and metric.name !=
+      "googlecloudmonitoring_point_count_total"
   groupbyattrs/application-metrics_3:
     keys:
     - namespace
