@@ -50,7 +50,7 @@ replaces:
 # Currently causes build issues on windows. Downgrading to previous version.
 - github.com/mattn/go-ieproxy v0.0.9 => github.com/mattn/go-ieproxy v0.0.1
 # Point to our fork of Prometheus at branch: feature/shutdownscrape_v0.54.1
-- github.com/prometheus/prometheus => github.com/jefferbrecht/prometheus v0.0.0-20260325153347-5774096a9705
+- github.com/prometheus/prometheus => github.com/GoogleCloudPlatform/prometheus v0.0.0-20261217171025-26030afd82d5
 # Force update go.opentelemetry.io/otel/trace to v1.47.0.
 - go.opentelemetry.io/otel/trace => go.opentelemetry.io/otel/trace v1.47.0
 # Force update go.opentelemetry.io/otel/sdk to v1.47.0.
