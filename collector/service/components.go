@@ -15,8 +15,6 @@
 package service
 
 import (
-	"go.opentelemetry.io/collector/component"
-
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/fileexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/googlecloudexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor"
@@ -45,68 +43,6 @@ import (
 )
 
 func components() (otelcol.Factories, error) {
-	errs := []error{}
-	factories, err := Components()
-	if err != nil {
-		return otelcol.Factories{}, err
-	}
-
-	extensions := []extension.Factory{}
-	for _, ext := range factories.Extensions {
-		extensions = append(extensions, ext)
-	}
-	factories.Extensions, err = otelcol.MakeFactoryMap[extension.Factory](extensions...)
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	receivers := []receiver.Factory{
-		prometheusreceiver.NewFactory(),
-	}
-	for _, rcv := range factories.Receivers {
-		receivers = append(receivers, rcv)
-	}
-	factories.Receivers, err = otelcol.MakeFactoryMap[receiver.Factory](receivers...)
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	exporters := []exporter.Factory{
-		fileexporter.NewFactory(),
-		googlecloudexporter.NewFactory(),
-		googlemanagedprometheusexporter.NewFactory(),
-	}
-	for _, exp := range factories.Exporters {
-		exporters = append(exporters, exp)
-	}
-	factories.Exporters, err = otelcol.MakeFactoryMap[exporter.Factory](exporters...)
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	processors := []processor.Factory{
-		filterprocessor.NewFactory(),
-		resourcedetectionprocessor.NewFactory(),
-		metricstransformprocessor.NewFactory(),
-		resourceprocessor.NewFactory(),
-		transformprocessor.NewFactory(),
-		groupbyattrsprocessor.NewFactory(),
-	}
-	for _, pr := range factories.Processors {
-		processors = append(processors, pr)
-	}
-	factories.Processors, err = otelcol.MakeFactoryMap[processor.Factory](processors...)
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	return factories, multierr.Combine(errs...)
-}
-
-func Components() (
-	otelcol.Factories,
-	error,
-) {
 	var errs error
 
 	extensions, err := otelcol.MakeFactoryMap[extension.Factory](
@@ -116,6 +52,7 @@ func Components() (
 
 	receivers, err := otelcol.MakeFactoryMap[receiver.Factory](
 		otlpreceiver.NewFactory(),
+		prometheusreceiver.NewFactory(),
 	)
 	errs = multierr.Append(errs, err)
 
@@ -123,12 +60,21 @@ func Components() (
 		debugexporter.NewFactory(),
 		otlpexporter.NewFactory(),
 		otlphttpexporter.NewFactory(),
+		fileexporter.NewFactory(),
+		googlecloudexporter.NewFactory(),
+		googlemanagedprometheusexporter.NewFactory(),
 	)
 	errs = multierr.Append(errs, err)
 
 	processors, err := otelcol.MakeFactoryMap[processor.Factory](
 		batchprocessor.NewFactory(),
 		memorylimiterprocessor.NewFactory(),
+		filterprocessor.NewFactory(),
+		resourcedetectionprocessor.NewFactory(),
+		metricstransformprocessor.NewFactory(),
+		resourceprocessor.NewFactory(),
+		transformprocessor.NewFactory(),
+		groupbyattrsprocessor.NewFactory(),
 	)
 	errs = multierr.Append(errs, err)
 
