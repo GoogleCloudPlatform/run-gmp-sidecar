@@ -17,41 +17,36 @@ package internal_test
 import (
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/gogo/protobuf/proto"
-	"github.com/golang/snappy"
-	"github.com/prometheus/prometheus/model/value"
-	"github.com/prometheus/prometheus/prompb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/confmap/provider/fileprovider"
 	"go.opentelemetry.io/collector/exporter"
+	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/otelcol"
+	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/batchprocessor"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/service/telemetry/otelconftelemetry"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
 	"github.com/GoogleCloudPlatform/run-gmp-sidecar/collector/receiver/prometheusreceiver"
-
-	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter"
 )
 
 // Test that staleness markers are emitted for timeseries that intermittently disappear.
-// This test runs the entire collector and end-to-end scrapes then checks with the
-// Prometheus remotewrite exporter that staleness markers are emitted per timeseries.
+// This test runs the entire collector and end-to-end scrapes then checks with an in-memory
+// exporter that staleness markers (NoRecordedValue) are emitted per timeseries.
 // See https://github.com/open-telemetry/opentelemetry-collector/issues/3413
 func TestStalenessMarkersEndToEnd(t *testing.T) {
 	if testing.Short() {
@@ -59,6 +54,7 @@ func TestStalenessMarkersEndToEnd(t *testing.T) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
 	// 1. Setup the server that sends series that intermittently appear and disappear.
 	n := &atomic.Uint64{}
@@ -76,14 +72,14 @@ func TestStalenessMarkersEndToEnd(t *testing.T) {
 		// them will be reported as stale.
 		if i%2 == 0 {
 			fmt.Fprintf(rw, `
-# HELP jvm_memory_bytes_used Used bytes of a given JVM memory area.
-# TYPE jvm_memory_bytes_used gauge
-jvm_memory_bytes_used{area="heap"} %.1f`, float64(i))
+# HELP test_metric_a First test gauge metric.
+# TYPE test_metric_a gauge
+test_metric_a{series="a"} %.1f`, float64(i))
 		} else {
 			fmt.Fprintf(rw, `
-# HELP jvm_memory_pool_bytes_used Used bytes of a given JVM memory pool.
-# TYPE jvm_memory_pool_bytes_used gauge
-jvm_memory_pool_bytes_used{pool="CodeHeap 'non-nmethods'"} %.1f`, float64(i))
+# HELP test_metric_b Second test gauge metric.
+# TYPE test_metric_b gauge
+test_metric_b{series="b"} %.1f`, float64(i))
 		}
 	}))
 	defer scrapeServer.Close()
@@ -91,27 +87,26 @@ jvm_memory_pool_bytes_used{pool="CodeHeap 'non-nmethods'"} %.1f`, float64(i))
 	serverURL, err := url.Parse(scrapeServer.URL)
 	require.NoError(t, err)
 
-	// 2. Set up the Prometheus RemoteWrite endpoint.
-	prweUploads := make(chan *prompb.WriteRequest)
-	prweServer := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		// Snappy decode the uploads.
-		payload, rerr := io.ReadAll(req.Body)
-		require.NoError(t, rerr)
+	// 2. Set up an in-memory exporter to capture emitted metrics.
+	type inMemoryExporterConfig struct{}
 
-		recv := make([]byte, len(payload))
-		decoded, derr := snappy.Decode(recv, payload)
-		require.NoError(t, derr)
-
-		writeReq := new(prompb.WriteRequest)
-		require.NoError(t, proto.Unmarshal(decoded, writeReq))
-
-		select {
-		case <-ctx.Done():
-			return
-		case prweUploads <- writeReq:
-		}
-	}))
-	defer prweServer.Close()
+	metricBatches := make(chan pmetric.Metrics)
+	inMemoryExporterFactory := exporter.NewFactory(
+		component.MustNewType("inmemory"),
+		func() component.Config { return &inMemoryExporterConfig{} },
+		exporter.WithMetrics(func(expCtx context.Context, set exporter.Settings, cfg component.Config) (exporter.Metrics, error) {
+			return exporterhelper.NewMetrics(expCtx, set, cfg, func(_ context.Context, md pmetric.Metrics) error {
+				cloned := pmetric.NewMetrics()
+				md.CopyTo(cloned)
+				select {
+				case <-ctx.Done():
+					return nil
+				case metricBatches <- cloned:
+					return nil
+				}
+			})
+		}, component.StabilityLevelDevelopment),
+	)
 
 	// 3. Set the OpenTelemetry Prometheus receiver.
 	cfg := fmt.Sprintf(`
@@ -127,17 +122,14 @@ receivers:
 processors:
   batch:
 exporters:
-  prometheusremotewrite:
-    endpoint: %q
-    tls:
-      insecure: true
+  inmemory:
 
 service:
   pipelines:
     metrics:
       receivers: [prometheus]
       processors: [batch]
-      exporters: [prometheusremotewrite]`, serverURL.Host, prweServer.URL)
+      exporters: [inmemory]`, serverURL.Host)
 
 	confFile, err := os.CreateTemp(os.TempDir(), "conf-")
 	require.Nil(t, err)
@@ -145,17 +137,18 @@ service:
 	_, err = confFile.Write([]byte(cfg))
 	require.Nil(t, err)
 	// 4. Run the OpenTelemetry Collector.
-	receivers, err := receiver.MakeFactoryMap(prometheusreceiver.NewFactory())
+	receivers, err := otelcol.MakeFactoryMap[receiver.Factory](prometheusreceiver.NewFactory())
 	require.Nil(t, err)
-	exporters, err := exporter.MakeFactoryMap(prometheusremotewriteexporter.NewFactory())
+	exporters, err := otelcol.MakeFactoryMap[exporter.Factory](inMemoryExporterFactory)
 	require.Nil(t, err)
-	processors, err := processor.MakeFactoryMap(batchprocessor.NewFactory())
+	processors, err := otelcol.MakeFactoryMap[processor.Factory](batchprocessor.NewFactory())
 	require.Nil(t, err)
 
 	factories := otelcol.Factories{
 		Receivers:  receivers,
 		Exporters:  exporters,
 		Processors: processors,
+		Telemetry:  otelconftelemetry.NewFactory(),
 	}
 
 	appSettings := otelcol.CollectorSettings{
@@ -182,10 +175,16 @@ service:
 	app, err := otelcol.NewCollector(appSettings)
 	require.Nil(t, err)
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		assert.NoError(t, app.Run(context.Background()))
 	}()
-	defer app.Shutdown()
+	defer func() {
+		cancel()
+		app.Shutdown()
+		<-done
+	}()
 
 	// Wait until the collector has actually started.
 	for notYetStarted := true; notYetStarted; {
@@ -196,51 +195,78 @@ service:
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+	require.Equal(t, otelcol.StateRunning, app.GetState(), "collector failed to start")
 
-	// 5. Let's wait on 10 fetches.
-	var wReqL []*prompb.WriteRequest
+	// 5. Let's wait on 10 fetches (accounting for InitialScrapeOffset + batch flushes).
+	timeout := time.NewTimer(30 * time.Second)
+	defer timeout.Stop()
+
+	var batches []pmetric.Metrics
 	for i := 0; i < 10; i++ {
-		wReqL = append(wReqL, <-prweUploads)
+		select {
+		case md := <-metricBatches:
+			batches = append(batches, md)
+		case <-done:
+			t.Fatal("collector exited before emitting 10 metric batches")
+		case <-timeout.C:
+			t.Fatalf("timed out waiting for metric batch %d/10", i+1)
+		}
 	}
-	defer cancel()
+	cancel()
 
-	// 6. Assert that we encounter the stale markers aka special NaNs for the various time series.
-	staleMarkerCount := 0
-	totalSamples := 0
-	require.True(t, len(wReqL) > 0, "Expecting at least one WriteRequest")
-	for i, wReq := range wReqL {
-		name := fmt.Sprintf("WriteRequest#%d", i)
-		require.True(t, len(wReq.Timeseries) > 0, "Expecting at least 1 timeSeries for:: "+name)
-		for j, ts := range wReq.Timeseries {
-			fullName := fmt.Sprintf("%s/TimeSeries#%d", name, j)
-			assert.True(t, len(ts.Samples) > 0, "Expected at least 1 Sample in:: "+fullName)
-
-			// We are strictly counting series directly included in the scrapes, and no
-			// internal timeseries like "up" nor "scrape_seconds" etc.
-			metricName := ""
-			for _, label := range ts.Labels {
-				if label.Name == "__name__" {
-					metricName = label.Value
-				}
-			}
-			if !strings.HasPrefix(metricName, "jvm") {
-				continue
-			}
-
-			for _, sample := range ts.Samples {
-				totalSamples++
-				if value.IsStaleNaN(sample.Value) {
-					staleMarkerCount++
+	// 6. Assert that each alternating metric emits both normal samples and stale markers (NoRecordedValue).
+	type seriesCounts struct {
+		normal int
+		stale  int
+	}
+	expectedMetrics := map[string]*seriesCounts{
+		"test_metric_a": {},
+		"test_metric_b": {},
+	}
+	require.NotEmpty(t, batches, "Expecting at least one metric batch")
+	for i, md := range batches {
+		name := fmt.Sprintf("Batch#%d", i)
+		require.True(t, md.MetricCount() > 0, "Expecting at least 1 metric for:: "+name)
+		for r := 0; r < md.ResourceMetrics().Len(); r++ {
+			rm := md.ResourceMetrics().At(r)
+			for s := 0; s < rm.ScopeMetrics().Len(); s++ {
+				sm := rm.ScopeMetrics().At(s)
+				for m := 0; m < sm.Metrics().Len(); m++ {
+					metric := sm.Metrics().At(m)
+					// Strictly count series directly included in the scrapes, ignoring
+					// internal timeseries like "up" or "scrape_duration_seconds".
+					counts, ok := expectedMetrics[metric.Name()]
+					if !ok {
+						continue
+					}
+					require.Equal(t, pmetric.MetricTypeGauge, metric.Type())
+					dps := metric.Gauge().DataPoints()
+					assert.True(t, dps.Len() > 0, "Expected at least 1 DataPoint in:: "+name+"/"+metric.Name())
+					for d := 0; d < dps.Len(); d++ {
+						if dps.At(d).Flags().NoRecordedValue() {
+							counts.stale++
+						} else {
+							counts.normal++
+						}
+					}
 				}
 			}
 		}
 	}
 
-	require.True(t, totalSamples > 0, "Expected at least 1 sample")
-	// On every alternative scrape the prior scrape will be reported as sale.
+	staleMarkerCount := 0
+	totalSamples := 0
+	for metricName, counts := range expectedMetrics {
+		require.Greater(t, counts.normal, 0, "Expected normal samples for %s", metricName)
+		require.Greater(t, counts.stale, 0, "Expected stale markers for %s", metricName)
+		staleMarkerCount += counts.stale
+		totalSamples += counts.normal + counts.stale
+	}
+
+	// On every alternating scrape the prior scrape will be reported as stale.
 	// Expect at least:
 	//    * The first scrape will NOT return stale markers
 	//    * (N-1 / alternatives) = ((10-1) / 2) = ~40% chance of stale markers being emitted.
 	chance := float64(staleMarkerCount) / float64(totalSamples)
-	require.True(t, chance >= 0.4, fmt.Sprintf("Expected at least one stale marker: %.3f", chance))
+	require.GreaterOrEqual(t, chance, 0.4, fmt.Sprintf("Expected at least 40%% stale markers: %.3f", chance))
 }
