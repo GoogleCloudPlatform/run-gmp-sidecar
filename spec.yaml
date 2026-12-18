@@ -47,7 +47,6 @@ replaces:
   reason: "Use internal/metadataproviders v0.150.0 (migrated to moby/moby/client) to remove github.com/docker/docker (CVE-2026-33997) while keeping OTel Collector at v0.148.0."
 components:
   receivers:
-  - otlp
   - prometheus
 
   processors:
@@ -63,8 +62,6 @@ components:
   exporters:
   - debug
   - nop
-  - otlp
-  - otlphttp
   - file
   - googlecloud
   - googlemanagedprometheus
