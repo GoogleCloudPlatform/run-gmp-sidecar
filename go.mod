@@ -27,7 +27,7 @@ require (
 	go.opentelemetry.io/collector/consumer/consumertest v0.148.0
 	go.opentelemetry.io/collector/exporter v1.54.0
 	go.opentelemetry.io/collector/exporter/otlpexporter v0.148.0
-	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.148.0
+	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.148.0 // indirect
 	go.opentelemetry.io/collector/extension v1.54.0
 	go.opentelemetry.io/collector/extension/zpagesextension v0.148.0 // indirect
 	go.opentelemetry.io/collector/featuregate v1.54.0
@@ -38,7 +38,7 @@ require (
 	go.opentelemetry.io/collector/processor/batchprocessor v0.148.0
 	go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.148.0
 	go.opentelemetry.io/collector/receiver v1.54.0
-	go.opentelemetry.io/collector/receiver/otlpreceiver v0.148.0
+	go.opentelemetry.io/collector/receiver/otlpreceiver v0.148.0 // indirect
 	go.uber.org/multierr v1.11.0
 	go.uber.org/zap v1.28.0
 	golang.org/x/text v0.43.0

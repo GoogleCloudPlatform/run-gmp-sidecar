@@ -8,7 +8,6 @@ The run-gmp-sidecar is Google's recommended, serverless-friendly solution for se
 
 | Component Name | Documentation |
 | -------------- | ------------- |
-| otlp | [docs](https://www.github.com/open-telemetry/opentelemetry-collector/tree/main/receiver/otlpreceiver/README.md) |
 | prometheus | [docs](No docs linked for component) |
 
 
@@ -35,8 +34,6 @@ The run-gmp-sidecar is Google's recommended, serverless-friendly solution for se
 | googlecloud | [docs](https://www.github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/googlecloudexporter/README.md) |
 | googlemanagedprometheus | [docs](No docs linked for component) |
 | nop | [docs](https://www.github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/nopexporter/README.md) |
-| otlp | [docs](https://www.github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/otlpexporter/README.md) |
-| otlphttp | [docs](https://www.github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/otlphttpexporter/README.md) |
 
 
 ## Extensions

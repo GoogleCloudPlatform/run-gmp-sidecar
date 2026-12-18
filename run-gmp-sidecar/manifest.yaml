@@ -11,7 +11,6 @@ receivers:
 - gomod: github.com/GoogleCloudPlatform/run-gmp-sidecar v0.148.0
   import: github.com/GoogleCloudPlatform/run-gmp-sidecar/collector/receiver/prometheusreceiver
   path: ../
-- gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.148.0
 
 processors:
 - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.148.0
@@ -31,8 +30,6 @@ exporters:
 - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/googlecloudexporter v0.148.0
 - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.148.0
 - gomod: go.opentelemetry.io/collector/exporter/nopexporter v0.148.0
-- gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.148.0
-- gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.148.0
 
 extensions:
 

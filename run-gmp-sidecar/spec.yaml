@@ -15,7 +15,6 @@ gofips140: v1.26.0
 docker_repo: ""
 components:
     receivers:
-        - otlp
         - prometheus
     processors:
         - filter
@@ -29,8 +28,6 @@ components:
     exporters:
         - debug
         - nop
-        - otlp
-        - otlphttp
         - file
         - googlecloud
         - googlemanagedprometheus
