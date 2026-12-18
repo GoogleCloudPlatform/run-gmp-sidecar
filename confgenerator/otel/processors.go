@@ -14,23 +14,51 @@
 
 package otel
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Helper functions to easily build up processor configs.
 
-// MetricsFilter returns a Component that filters metrics.
-// polarity should be "include" or "exclude".
-// matchType should be "strict" or "regexp".
+// MetricsFilter returns a Component that filters metrics using OTTL metric_conditions.
+// polarity must be "include" or "exclude".
+// matchType must be "strict" or "regexp".
 func MetricsFilter(polarity, matchType string, metricNames ...string) Component {
+	if matchType != "strict" && matchType != "regexp" {
+		panic(fmt.Sprintf("MetricsFilter: unsupported matchType %q (must be \"strict\" or \"regexp\")", matchType))
+	}
+	conditions := []string{}
+	switch polarity {
+	case "include":
+		if len(metricNames) == 0 {
+			conditions = []string{"metric.name != nil"}
+		} else {
+			parts := make([]string, 0, len(metricNames))
+			for _, name := range metricNames {
+				if matchType == "regexp" {
+					parts = append(parts, fmt.Sprintf(`not IsMatch(metric.name, %q)`, name))
+				} else {
+					parts = append(parts, fmt.Sprintf(`metric.name != %q`, name))
+				}
+			}
+			conditions = []string{strings.Join(parts, " and ")}
+		}
+	case "exclude":
+		for _, name := range metricNames {
+			if matchType == "regexp" {
+				conditions = append(conditions, fmt.Sprintf(`IsMatch(metric.name, %q)`, name))
+			} else {
+				conditions = append(conditions, fmt.Sprintf(`metric.name == %q`, name))
+			}
+		}
+	default:
+		panic(fmt.Sprintf("MetricsFilter: unsupported polarity %q (must be \"include\" or \"exclude\")", polarity))
+	}
 	return Component{
 		Type: "filter",
 		Config: map[string]interface{}{
-			"metrics": map[string]interface{}{
-				polarity: map[string]interface{}{
-					"match_type":   matchType,
-					"metric_names": metricNames,
-				},
-			},
+			"metric_conditions": conditions,
 		},
 	}
 }
