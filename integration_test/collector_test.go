@@ -168,8 +168,8 @@ func TestSelfMetricsPipeline(t *testing.T) {
 	)
 
 	tc.StartBackend()
-	tc.StartAgent()
 	tc.EnableRecording()
+	tc.StartAgent()
 	require.NoError(t, sender.Start())
 	tc.LoadGenerator.IncDataItemsSent()
 
@@ -200,6 +200,9 @@ func newMetricTrackingReceiver(inner testbed.DataReceiver) *metricTrackingReceiv
 
 func (r *metricTrackingReceiver) Start(tc consumer.Traces, mc consumer.Metrics, lc consumer.Logs) error {
 	wrapped, err := consumer.NewMetrics(func(ctx context.Context, md pmetric.Metrics) error {
+		if err := mc.ConsumeMetrics(ctx, md); err != nil {
+			return err
+		}
 		r.mu.Lock()
 		rms := md.ResourceMetrics()
 		for i := 0; i < rms.Len(); i++ {
@@ -212,7 +215,7 @@ func (r *metricTrackingReceiver) Start(tc consumer.Traces, mc consumer.Metrics, 
 			}
 		}
 		r.mu.Unlock()
-		return mc.ConsumeMetrics(ctx, md)
+		return nil
 	})
 	if err != nil {
 		return err
@@ -269,8 +272,8 @@ func setupPrometheusTestCase(t *testing.T, collector prometheus.Collector) (tc *
 
 	// Control flow for telemetry.
 	tc.StartBackend()
-	tc.StartAgent()
 	tc.EnableRecording()
+	tc.StartAgent()
 	require.NoError(t, sender.Start())
 
 	// We bypass the load generator in this test, but make sure to increment the
