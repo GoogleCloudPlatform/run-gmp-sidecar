@@ -183,6 +183,7 @@ func TestSelfMetricsPipeline(t *testing.T) {
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "test_counter"), "expected test_counter application metric")
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "agent/uptime"), "expected agent/uptime self-metric")
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "agent/memory_usage"), "expected agent/memory_usage self-metric")
+	require.Empty(t, findMetricsWithPrefix(tc.MockBackend.ReceivedMetrics, "otelcol_"), "expected no un-renamed otelcol_* self-metrics to leak past filter")
 }
 
 type metricTrackingReceiver struct {
@@ -241,6 +242,28 @@ func findMetricInSlice(all []pmetric.Metrics, name string) bool {
 		}
 	}
 	return false
+}
+
+func findMetricsWithPrefix(all []pmetric.Metrics, prefix string) []string {
+	var found []string
+	seen := make(map[string]bool)
+	for _, batch := range all {
+		rms := batch.ResourceMetrics()
+		for i := 0; i < rms.Len(); i++ {
+			sms := rms.At(i).ScopeMetrics()
+			for j := 0; j < sms.Len(); j++ {
+				ms := sms.At(j).Metrics()
+				for k := 0; k < ms.Len(); k++ {
+					name := ms.At(k).Name()
+					if strings.HasPrefix(name, prefix) && !seen[name] {
+						seen[name] = true
+						found = append(found, name)
+					}
+				}
+			}
+		}
+	}
+	return found
 }
 
 func setupPrometheusTestCase(t *testing.T, collector prometheus.Collector) (tc *testbed.TestCase, sender *PrometheusDataSender, configCleanup func()) {
