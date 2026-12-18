@@ -15,8 +15,6 @@
 package service
 
 import (
-	"go.opentelemetry.io/collector/component"
-
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/fileexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/googlecloudexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor"
@@ -30,7 +28,6 @@ import (
 	"go.opentelemetry.io/collector/exporter/otlpexporter"
 	"go.opentelemetry.io/collector/exporter/otlphttpexporter"
 	"go.opentelemetry.io/collector/extension"
-	"go.opentelemetry.io/collector/extension/zpagesextension"
 	"go.opentelemetry.io/collector/otelcol"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/batchprocessor"
@@ -109,9 +106,7 @@ func Components() (
 ) {
 	var errs error
 
-	extensions, err := otelcol.MakeFactoryMap[extension.Factory](
-		zpagesextension.NewFactory(),
-	)
+	extensions, err := otelcol.MakeFactoryMap[extension.Factory]()
 	errs = multierr.Append(errs, err)
 
 	receivers, err := otelcol.MakeFactoryMap[receiver.Factory](

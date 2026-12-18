@@ -35,7 +35,6 @@ exporters:
 - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.148.0
 
 extensions:
-- gomod: go.opentelemetry.io/collector/extension/zpagesextension v0.148.0
 
 connectors:
 
