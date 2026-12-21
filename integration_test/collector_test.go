@@ -173,12 +173,13 @@ func TestSelfMetricsPipeline(t *testing.T) {
 	require.NoError(t, sender.Start())
 	tc.LoadGenerator.IncDataItemsSent()
 
-	tc.WaitForN(func() bool {
+	waited := tc.WaitForN(func() bool {
 		return receiver.hasMetrics("test_gauge", "test_counter", "agent/uptime", "agent/memory_usage")
 	}, 20*time.Second, "application metrics and self-metrics received")
 
 	tc.Stop()
 
+	require.True(t, waited, "timed out waiting for application metrics and self-metrics before collector shutdown")
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "test_gauge"), "expected test_gauge application metric")
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "test_counter"), "expected test_counter application metric")
 	require.True(t, findMetricInSlice(tc.MockBackend.ReceivedMetrics, "agent/uptime"), "expected agent/uptime self-metric")
