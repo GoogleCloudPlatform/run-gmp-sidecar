@@ -65,8 +65,10 @@ func (c ModularConfig) Generate() (string, error) {
 						"pull": map[string]interface{}{
 							"exporter": map[string]interface{}{
 								"prometheus": map[string]interface{}{
-									"host": "0.0.0.0",
-									"port": c.SelfMetricsPort,
+									"host":                "0.0.0.0",
+									"port":                c.SelfMetricsPort,
+									"without_type_suffix": false,
+									"without_units":       false,
 								},
 							},
 						},
